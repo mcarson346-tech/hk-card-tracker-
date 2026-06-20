@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="卡數追蹤" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>香港信用卡還款追蹤器 V6</title>
+  <style>
+    :root{
+      --bg:#f4f8ff; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#dbe4f0;
+      --primary:#2563eb; --cyan:#0891b2; --ok:#16a34a; --warn:#d97706; --danger:#dc2626; --violet:#7c3aed;
+      --shadow:0 12px 30px rgba(15,23,42,.08); --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--text);background:linear-gradient(180deg,#f4f8ff 0%,#f8fbff 100%);-webkit-font-smoothing:antialiased}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px 14px 120px}
+    .hero{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 56%,#0891b2 100%);color:#fff;border-radius:24px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+    .hero h1{margin:0 0 8px;font-size:24px;line-height:1.2}
+    .hero p{margin:0;font-size:13px;opacity:.92;line-height:1.55}
+    .banner{display:none;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;padding:12px 14px;border-radius:16px;box-shadow:var(--shadow);margin:0 0 14px}
+    .banner.show{display:block}
+    .stats,.dashboard,.filters,.row,.toolbar,.small-toolbar,.meta,.actions,.quick-add,.goal-grid{display:grid;gap:10px}
+    .stats{grid-template-columns:repeat(5,1fr);margin-bottom:14px}
+    .dashboard{grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+    .filters{grid-template-columns:repeat(4,1fr)}
+    .row{grid-template-columns:1fr 1fr;margin-bottom:10px}
+    .row.one{grid-template-columns:1fr}
+    .toolbar{grid-template-columns:1fr 1fr;margin-top:10px}
+    .small-toolbar{grid-template-columns:1fr 1fr 1fr 1fr;margin-top:8px}
+    .meta{grid-template-columns:repeat(5,1fr);margin-bottom:10px}
+    .actions{grid-template-columns:1fr 1fr 1fr 1fr}
+    .quick-add{grid-template-columns:1fr 1fr 1fr}
+    .goal-grid{grid-template-columns:1fr 1fr}
+    .stat,.dash,.panel,.item,.mini-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid rgba(219,228,240,.85)}
+    .stat,.dash,.mini-card{padding:14px}
+    .stat .k,.dash .k,.box .k,label,.mini-card .k{font-size:12px;color:var(--muted)}
+    .stat .v{font-size:20px;font-weight:800;margin-top:6px}
+    .dash .v,.mini-card .v{font-size:18px;font-weight:800;margin-top:6px}
+    .panel{padding:14px;margin-bottom:14px}
+    .panel h2,.section-title h2{margin:0 0 12px;font-size:17px}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
+    .muted{color:var(--muted);font-size:12px}
+    label{display:block;margin-bottom:6px}
+    input,select,textarea,button{
+      width:100%;padding:12px 12px;border-radius:14px;font-size:16px;background:#fff;color:var(--text);border:1px solid var(--line)
+    }
+    textarea{min-height:78px;resize:vertical}
+    button{border:none;background:var(--primary);color:#fff;font-weight:800}
+    button.secondary{background:#e2e8f0;color:#0f172a}
+    button.ok{background:var(--ok)}
+    button.warn{background:var(--warn)}
+    button.danger{background:var(--danger)}
+    button.violet{background:var(--violet)}
+    .hint{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+    .list,.mini-list,.history-list{display:grid;gap:12px}
+    .item{padding:14px}
+    .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+    .left{display:flex;gap:12px;align-items:flex-start;min-width:0}
+    .art{
+      width:80px;height:50px;border-radius:12px;flex:0 0 auto;overflow:hidden;position:relative;color:#fff;padding:8px;font-size:11px;font-weight:800;display:flex;align-items:flex-end;background-size:cover;background-position:center
+    }
+    .art::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.38),rgba(0,0,0,.06))}
+    .art span{position:relative;z-index:1}
+    .title{font-size:16px;font-weight:800;line-height:1.3;word-break:break-word}
+    .sub{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+    .badge{padding:7px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+    .b-ok{background:#dcfce7;color:#166534}
+    .b-warn{background:#fef3c7;color:#92400e}
+    .b-due{background:#fee2e2;color:#991b1b}
+    .b-arch{background:#e2e8f0;color:#334155}
+    .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px}
+    .box .v{font-size:15px;font-weight:800;line-height:1.25;margin-top:5px}
+    .note{font-size:13px;color:#334155;margin-bottom:10px;white-space:pre-wrap}
+    .empty{text-align:center;padding:24px 8px;color:var(--muted);background:#fff;border-radius:18px;border:1px dashed #d8e1ee}
+    .compact-toggle{display:flex;gap:10px;align-items:center;justify-content:space-between}
+    .progress-wrap{background:#e2e8f0;border-radius:999px;overflow:hidden;height:14px}
+    .progress-bar{height:100%;background:linear-gradient(90deg,#16a34a,#2563eb);width:0%}
+    .history-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px}
+    .history-item .top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+    .footer-space{height:16px}
+    @media (max-width:860px){
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .dashboard,.filters,.meta,.actions,.small-toolbar,.quick-add,.goal-grid{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:560px){
+      .row,.toolbar,.dashboard,.filters,.meta,.actions,.small-toolbar,.quick-add,.stats,.goal-grid{grid-template-columns:1fr}
+      .hero h1{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>香港信用卡還款追蹤器 V6</h1>
+      <p>HKD 基礎貨幣｜PWA 安裝支援｜還款紀錄歷史｜每月還款目標進度｜精簡首頁｜月結日滾動｜CSV/JSON 匯出</p>
+    </div>
+
+    <div id="installBanner" class="banner">
+      用 iPhone / iPad 時，請在 Safari 按分享，選「加入主畫面」；之後由主畫面開啟，通知支援會較完整。
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">總未還</div><div class="v" id="statTotal">$0</div></div>
+      <div class="stat"><div class="k">本月最低還款</div><div class="v" id="statMin">$0</div></div>
+      <div class="stat"><div class="k">本月到期卡</div><div class="v" id="statMonthDue">0</div></div>
+      <div class="stat"><div class="k">逾期卡</div><div class="v" id="statOverdue">0</div></div>
+      <div class="stat"><div class="k">進行中卡項</div><div class="v" id="statCount">0</div></div>
+    </div>
+
+    <div class="dashboard">
+      <div class="dash"><div class="k">今日要留意</div><div class="v" id="dashToday">0 張</div></div>
+      <div class="dash"><div class="k">提醒期內</div><div class="v" id="dashReminder">0 張</div></div>
+      <div class="dash"><div class="k">分期項目</div><div class="v" id="dashInstallment">0 張</div></div>
+      <div class="dash"><div class="k">預估月息總額</div><div class="v" id="dashInterest">$0</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>每月還款目標</h2>
+      <div class="goal-grid">
+        <div>
+          <label>本月總還款目標（HKD）</label>
+          <input id="monthlyGoal" type="number" min="0" step="0.01" placeholder="例如 20000">
+        </div>
+        <div>
+          <label>本月已還總額</label>
+          <input id="goalPaidDisplay" type="text" disabled>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="progress-wrap">
+        <div id="goalProgressBar" class="progress-bar"></div>
+      </div>
+      <p class="hint" id="goalProgressText">尚未設定每月目標</p>
+      <div class="toolbar">
+        <button id="saveGoalBtn" type="button">儲存目標</button>
+        <button class="secondary" id="resetGoalBtn" type="button">重設目標</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="compact-toggle">
+        <h2 style="margin:0">首頁精簡模式</h2>
+        <button class="secondary" id="toggleCompactBtn" type="button">切換顯示</button>
+      </div>
+      <p class="hint">精簡模式只顯示最急 3 張卡，適合手機首頁快速查看。</p>
+      <div id="miniList" class="mini-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>首頁快捷新增</h2>
+      <div class="quick-add">
+        <button class="secondary" data-quick="香港上海滙豐銀行|HSBC Red Credit Card|網購|hsbc_red" onclick="quickAdd(this.dataset.quick)">HSBC Red</button>
+        <button class="secondary" data-quick="中國銀行（香港）|BOC Chill Card|現金回贈|boc_chill" onclick="quickAdd(this.dataset.quick)">BOC Chill</button>
+        <button class="secondary" data-quick="渣打銀行|Standard Chartered Smart Credit Card|現金回贈|sc_smart" onclick="quickAdd(this.dataset.quick)">SC Smart</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>新增 / 編輯卡項</h2>
+
+      <div class="row">
+        <div><label>銀行 / 機構</label><select id="issuer"></select></div>
+        <div><label>信用卡名稱</label><select id="cardName"></select></div>
+      </div>
+
+      <div class="row">
+        <div><label>結欠金額（HKD）</label><input id="balance" type="number" min="0" step="0.01"></div>
+        <div><label>最低還款額（HKD）</label><input id="minPayment" type="number" min="0" step="0.01"></div>
+      </div>
+
+      <div class="row">
+        <div><label>到期還款日</label><input id="dueDate" type="date"></div>
+        <div><label>每月結單日</label><input id="statementDay" type="number" min="1" max="31" step="1"></div>
+      </div>
+
+      <div class="row">
+        <div><label>結單後幾日到期（推算用）</label><input id="dueOffsetDays" type="number" min="0" max="60" step="1"></div>
+        <div><label>提前幾日提醒</label><input id="remindDays" type="number" min="0" step="1" value="3"></div>
+      </div>
+
+      <div class="row">
+        <div><label>已還款金額（HKD）</label><input id="paidAmount" type="number" min="0" step="0.01"></div>
+        <div><label>分期月供（HKD）</label><input id="installmentAmount" type="number" min="0" step="0.01"></div>
+      </div>
+
+      <div class="row">
+        <div><label>月利率（%）</label><input id="monthlyRate" type="number" min="0" step="0.01"></div>
+        <div><label>真實卡面圖片網址</label><input id="imageUrl" type="url" placeholder="https://..."></div>
+      </div>
+
+      <div class="row">
+        <div><label>分類標籤</label><input id="tag" type="text" placeholder="例如：網購 / 餐飲 / 里數"></div>
+        <div><label>自訂卡面圖片代號</label><input id="imageKey" type="text" placeholder="例如：hsbc_red"></div>
+      </div>
+
+      <div class="row one">
+        <div><label>備註</label><textarea id="notes"></textarea></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="saveBtn">儲存卡項</button>
+        <button class="secondary" id="resetBtn" type="button">清空表格</button>
+      </div>
+
+      <div class="small-toolbar">
+        <button class="ok" id="enableNotifyBtn" type="button">啟用提醒</button>
+        <button class="secondary" id="testNotifyBtn" type="button">測試提醒</button>
+        <button class="warn" id="seedBtn" type="button">載入示例名單</button>
+        <button class="violet" id="calcBtn" type="button">推算到期日</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>排序、過濾與備份</h2>
+
+      <div class="filters">
+        <div>
+          <label>排序方式</label>
+          <select id="sortBy">
+            <option value="urgency">按緊急程度</option>
+            <option value="dueDate">按到期日</option>
+            <option value="balanceDesc">按未還金額高至低</option>
+            <option value="balanceAsc">按未還金額低至高</option>
+            <option value="issuer">按銀行 / 機構</option>
+            <option value="cardName">按信用卡名稱</option>
+          </select>
+        </div>
+        <div>
+          <label>顯示範圍</label>
+          <select id="viewFilter">
+            <option value="all">全部</option>
+            <option value="active">只看進行中</option>
+            <option value="archived">只看已歸檔</option>
+            <option value="monthDue">只看今個月到期</option>
+            <option value="overdue">只看逾期</option>
+            <option value="installment">只看分期</option>
+          </select>
+        </div>
+        <div>
+          <label>資料操作</label>
+          <select id="dataAction">
+            <option value="">請選擇</option>
+            <option value="exportJson">匯出 JSON</option>
+            <option value="exportCsv">匯出 CSV</option>
+            <option value="exportHistoryCsv">匯出還款紀錄 CSV</option>
+            <option value="import">匯入 JSON</option>
+            <option value="clearArchive">清空歸檔</option>
+            <option value="clearAll">清空全部資料</option>
+          </select>
+        </div>
+        <div>
+          <label>快捷搜尋</label>
+          <input id="search" type="text" placeholder="輸入銀行 / 卡名 / 標籤 / 備註">
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="runActionBtn" type="button">執行操作</button>
+        <button class="secondary" id="checkNowBtn" type="button">即時檢查到期狀態</button>
+      </div>
+
+      <input id="importFile" type="file" accept="application/json" style="display:none">
+      <p class="hint" id="lastChecked">尚未檢查提醒</p>
+    </div>
+
+    <div class="section-title">
+      <h2>進行中卡項</h2>
+      <div class="muted" id="activeCount">0 張</div>
+    </div>
+    <div id="activeList" class="list"></div>
+
+    <div class="footer-space"></div>
+
+    <div class="section-title">
+      <h2>已歸檔卡項</h2>
+      <div class="muted" id="archiveCount">0 張</div>
+    </div>
+    <div id="archiveList" class="list"></div>
+
+    <div class="footer-space"></div>
+
+    <div class="section-title">
+      <h2>還款紀錄歷史</h2>
+      <div class="muted" id="historyCount">0 筆</div>
+    </div>
+    <div class="panel">
+      <div class="toolbar">
+        <button class="secondary" id="exportHistoryBtn" type="button">匯出還款紀錄 CSV</button>
+        <button class="danger" id="clearHistoryBtn" type="button">清空還款紀錄</button>
+      </div>
+      <div id="historyList" class="history-list" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "hk_cc_tracker_v6_cards";
+    const SETTINGS_KEY = "hk_cc_tracker_v6_settings";
+    const HISTORY_KEY = "hk_cc_tracker_v6_history";
+    let editId = null;
+
+    const cardCatalog = {
+      "AEON":["AEON CARD WAKUWAKU","AEON CARD JAL","AEON CARD","AEON UnionPay Card","AEON Visa Card","AEON Mastercard"],
+      "American Express":["American Express Explorer Credit Card","American Express Platinum Credit Card","Blue Cash Credit Card","Essential Credit Card"],
+      "中國銀行（香港）":["BOC Cheers Visa Signature Card","BOC Chill Card","BOC Dual Currency Card","BOC Good Day Platinum Card"],
+      "花旗銀行":["Citi Cash Back Card","Citi Plus Credit Card","Citi PremierMiles Card","Citi Rewards UnionPay Card"],
+      "星展銀行":["DBS Black World Mastercard","DBS Eminent Card","DBS Live Fresh Card"],
+      "大新銀行":["Dah Sing ONE+ Credit Card","Dah Sing ANA World Mastercard"],
+      "東亞銀行":["BEA Flyer World Mastercard","BEA GOAL Credit Card"],
+      "恒生銀行":["Hang Seng enJoy Card","Hang Seng MMPOWER World Mastercard","Hang Seng Travel+ Visa Signature"],
+      "香港上海滙豐銀行":["HSBC Red Credit Card","HSBC Visa Signature Card","HSBC EveryMile Credit Card","HSBC Premier Mastercard"],
+      "Mox Bank":["Mox Credit"],
+      "上海商業銀行":["Shanghai Commercial Visa Platinum Card","Shanghai Commercial World Mastercard"],
+      "渣打銀行":["Standard Chartered Smart Credit Card","Standard Chartered Simply Cash Visa Card","Standard Chartered Cathay Mastercard"],
+      "ZA Bank":["ZA Card"],
+      "WeLab Bank":["WeLab spending record card"],
+      "sim":["sim Credit Card"]
+    };
+
+    const issuerArt = {
+      "AEON":"linear-gradient(135deg,#7c3aed,#ec4899)",
+      "American Express":"linear-gradient(135deg,#0ea5e9,#0284c7)",
+      "中國銀行（香港）":"linear-gradient(135deg,#b91c1c,#ef4444)",
+      "花旗銀行":"linear-gradient(135deg,#0f172a,#334155)",
+      "星展銀行":"linear-gradient(135deg,#7f1d1d,#ef4444)",
+      "大新銀行":"linear-gradient(135deg,#065f46,#22c55e)",
+      "東亞銀行":"linear-gradient(135deg,#78350f,#f59e0b)",
+      "恒生銀行":"linear-gradient(135deg,#14532d,#65a30d)",
+      "香港上海滙豐銀行":"linear-gradient(135deg,#111827,#dc2626)",
+      "Mox Bank":"linear-gradient(135deg,#111827,#6d28d9)",
+      "上海商業銀行":"linear-gradient(135deg,#7c2d12,#ea580c)",
+      "渣打銀行":"linear-gradient(135deg,#065f46,#22c55e)",
+      "ZA Bank":"linear-gradient(135deg,#7c3aed,#a855f7)",
+      "WeLab Bank":"linear-gradient(135deg,#ec4899,#f43f5e)",
+      "sim":"linear-gradient(135deg,#0f172a,#3b82f6)"
+    };
+
+    const imageLibrary = {
+      hsbc_red:"",
+      boc_chill:"",
+      sc_smart:"",
+      mox_credit:"",
+      hs_enjoy:"",
+      citi_cashback:"",
+      dbs_livefresh:""
+    };
+
+    const $ = id => document.getElementById(id);
+    const issuerEl = $("issuer"), cardNameEl = $("cardName"), balanceEl = $("balance"), minPaymentEl = $("minPayment"),
+          dueDateEl = $("dueDate"), statementDayEl = $("statementDay"), dueOffsetDaysEl = $("dueOffsetDays"),
+          remindDaysEl = $("remindDays"), paidAmountEl = $("paidAmount"), installmentAmountEl = $("installmentAmount"),
+          monthlyRateEl = $("monthlyRate"), imageUrlEl = $("imageUrl"), tagEl = $("tag"), imageKeyEl = $("imageKey"),
+          notesEl = $("notes"), sortByEl = $("sortBy"), viewFilterEl = $("viewFilter"), searchEl = $("search"),
+          dataActionEl = $("dataAction"), importFileEl = $("importFile"), monthlyGoalEl = $("monthlyGoal");
+
+    function loadData(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []}catch(e){return []} }
+    function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)) }
+    function loadHistory(){ try{return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []}catch(e){return []} }
+    function saveHistory(d){ localStorage.setItem(HISTORY_KEY, JSON.stringify(d)) }
+    function loadSettings(){ 
+      try{
+        return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+          sortBy:"urgency",viewFilter:"all",notified:{},lastChecked:"",
+          compactMode:true,lastBackupMonth:"",backupReminderDismissedMonth:"",
+          monthlyGoal:0
+        }
+      }catch(e){
+        return {sortBy:"urgency",viewFilter:"all",notified:{},lastChecked:"",compactMode:true,lastBackupMonth:"",backupReminderDismissedMonth:"",monthlyGoal:0}
+      }
+    }
+    function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)) }
+    function uid(){ return "id_" + Date.now() + "_" + Math.random().toString(36).slice(2,8) }
+    function todayStr(){ return new Date().toISOString().slice(0,10) }
+    function monthStr(d){ return (d || todayStr()).slice(0,7) }
+    function money(n){ return new Intl.NumberFormat("zh-HK",{style:"currency",currency:"HKD",maximumFractionDigits:2}).format(Number(n||0)) }
+    function esc(s){ return String(s ?? "").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])) }
+    function nowHK(){ return new Date().toLocaleString("zh-HK") }
+    function daysDiff(dateStr){
+      if(!dateStr) return 999999;
+      const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const d = new Date(dateStr + "T00:00:00");
+      return Math.floor((d - today) / 86400000);
+    }
+    function remainAmount(item){ return Math.max(0, Number(item.balance||0) - Number(item.paidAmount||0)) }
+    function estimatedInterest(item){ return remainAmount(item) * (Number(item.monthlyRate||0)/100) }
+    function monthPaidTotal(){
+      const currentMonth = monthStr();
+      return loadHistory()
+        .filter(x => monthStr(x.date) === currentMonth)
+        .reduce((s,x)=>s + Number(x.amount||0), 0);
+    }
+    function pushHistory(entry){
+      const hist = loadHistory();
+      hist.unshift(entry);
+      saveHistory(hist.slice(0,500));
+    }
+    function getStatus(item){
+      if(item.archived) return {text:"已歸檔", cls:"b-arch", score:999999};
+      const remain = remainAmount(item); if(remain<=0) return {text:"已還清", cls:"b-arch", score:999998};
+      const left = daysDiff(item.dueDate), remind = Number(item.remindDays||0);
+      if(left<0) return {text:"已逾期", cls:"b-due", score:-1000+left};
+      if(left===0) return {text:"今日到期", cls:"b-due", score:-500};
+      if(left<=remind) return {text:"提醒期內", cls:"b-warn", score:left};
+      return {text:"正常", cls:"b-ok", score:100+left};
+    }
+    function sortItems(items, sortBy){
+      const x = [...items];
+      x.sort((a,b)=>{
+        const sa=getStatus(a), sb=getStatus(b);
+        if(sortBy==="urgency") return sa.score-sb.score || daysDiff(a.dueDate)-daysDiff(b.dueDate);
+        if(sortBy==="dueDate") return daysDiff(a.dueDate)-daysDiff(b.dueDate);
+        if(sortBy==="balanceDesc") return remainAmount(b)-remainAmount(a);
+        if(sortBy==="balanceAsc") return remainAmount(a)-remainAmount(b);
+        if(sortBy==="issuer") return a.issuer.localeCompare(b.issuer)||a.cardName.localeCompare(b.cardName);
+        if(sortBy==="cardName") return a.cardName.localeCompare(b.cardName);
+        return 0;
+      });
+      return x;
+    }
+    function populateIssuers(){
+      issuerEl.innerHTML = Object.keys(cardCatalog).sort((a,b)=>a.localeCompare(b)).map(i=>`<option value="${esc(i)}">${esc(i)}</option>`).join("");
+      populateCards();
+    }
+    function populateCards(){
+      const list = (cardCatalog[issuerEl.value] || []).concat(["其他（自行輸入）"]);
+      cardNameEl.innerHTML = list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    }
+    function lastDayOfMonth(y,m){ return new Date(y,m+1,0).getDate() }
+    function calcNextDueDate(statementDay, offsetDays){
+      const sd = Number(statementDay||0), off = Number(offsetDays||0);
+      if(!sd && sd!==0) return "";
+      const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let y=now.getFullYear(), m=now.getMonth();
+      let stmt = new Date(y,m,Math.min(sd,lastDayOfMonth(y,m)));
+      let due = new Date(stmt); due.setDate(due.getDate()+off);
+      if(due<today){
+        m+=1; if(m>11){m=0;y+=1}
+        stmt = new Date(y,m,Math.min(sd,lastDayOfMonth(y,m)));
+        due = new Date(stmt); due.setDate(due.getDate()+off);
+      }
+      return due.toISOString().slice(0,10);
+    }
+    function rollToNextCycle(item){
+      if(!item.statementDay && item.statementDay !== 0) return item;
+      if(item.dueOffsetDays === "" || item.dueOffsetDays == null) return item;
+      item.dueDate = calcNextDueDate(item.statementDay, item.dueOffsetDays);
+      item.paidAmount = 0;
+      item.archived = false;
+      return item;
+    }
+    function resetForm(){
+      editId=null;
+      balanceEl.value=""; minPaymentEl.value=""; dueDateEl.value=""; statementDayEl.value=""; dueOffsetDaysEl.value="";
+      remindDaysEl.value=3; paidAmountEl.value=""; installmentAmountEl.value=""; monthlyRateEl.value="";
+      imageUrlEl.value=""; tagEl.value=""; imageKeyEl.value=""; notesEl.value="";
+      $("saveBtn").textContent="儲存卡項";
+    }
+    function addDays(days){ const d=new Date(); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10) }
+    function quickAdd(raw){
+      const [issuer,cardName,tag,imageKey] = raw.split("|");
+      issuerEl.value = issuer; populateCards();
+      if((cardCatalog[issuer]||[]).includes(cardName)) cardNameEl.value = cardName;
+      tagEl.value = tag || "";
+      imageKeyEl.value = imageKey || "";
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+    function ensureSeed(){
+      if(loadData().length) return;
+      saveData([
+        {id:uid(), issuer:"香港上海滙豐銀行", cardName:"HSBC Red Credit Card", balance:13880, minPayment:600, dueDate:addDays(2), statementDay:15, dueOffsetDays:21, remindDays:3, paidAmount:1000, installmentAmount:0, monthlyRate:2.5, imageUrl:"", imageKey:"hsbc_red", tag:"網購", notes:"示例：網購卡", archived:false, createdAt:Date.now()},
+        {id:uid(), issuer:"中國銀行（香港）", cardName:"BOC Chill Card", balance:3680, minPayment:220, dueDate:addDays(7), statementDay:20, dueOffsetDays:20, remindDays:3, paidAmount:0, installmentAmount:0, monthlyRate:0, imageUrl:"", imageKey:"boc_chill", tag:"現金回贈", notes:"示例：日常消費", archived:false, createdAt:Date.now()},
+        {id:uid(), issuer:"渣打銀行", cardName:"Standard Chartered Smart Credit Card", balance:4200, minPayment:250, dueDate:addDays(18), statementDay:10, dueOffsetDays:22, remindDays:4, paidAmount:0, installmentAmount:700, monthlyRate:1.8, imageUrl:"", imageKey:"sc_smart", tag:"現金回贈", notes:"示例：有分期", archived:false, createdAt:Date.now()}
+      ]);
+      const hist = loadHistory();
+      if(!hist.length){
+        pushHistory({id:uid(), date:new Date().toISOString(), issuer:"香港上海滙豐銀行", cardName:"HSBC Red Credit Card", amount:1000, note:"示例還款紀錄"});
+      }
+    }
+    function normalizeData(){
+      const data = loadData().map(item=>{
+        if(remainAmount(item)<=0 && !item.archived){ item.archived=true; item.archivedAt=Date.now(); }
+        return item;
+      });
+      saveData(data);
+      return data;
+    }
+    function filteredData(){
+      let data = normalizeData();
+      const q = searchEl.value.trim().toLowerCase();
+      if(q){
+        data = data.filter(x =>
+          String(x.issuer||"").toLowerCase().includes(q) ||
+          String(x.cardName||"").toLowerCase().includes(q) ||
+          String(x.tag||"").toLowerCase().includes(q) ||
+          String(x.notes||"").toLowerCase().includes(q)
+        );
+      }
+      const view = viewFilterEl.value || loadSettings().viewFilter || "all";
+      if(view==="active") data = data.filter(x=>!x.archived);
+      if(view==="archived") data = data.filter(x=>x.archived);
+      if(view==="monthDue") data = data.filter(x=>!x.archived && x.dueDate && monthStr(x.dueDate)===monthStr());
+      if(view==="overdue") data = data.filter(x=>!x.archived && daysDiff(x.dueDate)<0);
+      if(view==="installment") data = data.filter(x=>!x.archived && Number(x.installmentAmount||0)>0);
+      return data;
+    }
+    function artStyle(item){
+      const lib = imageLibrary[item.imageKey || ""] || "";
+      if(item.imageUrl) return `background-image:url('${String(item.imageUrl).replace(/'/g,"%27")}');`;
+      if(lib) return `background-image:url('${String(lib).replace(/'/g,"%27")}');`;
+      return `background:${issuerArt[item.issuer] || "linear-gradient(135deg,#1e293b,#475569)"};`;
+    }
+    function renderMiniCards(active, compactMode){
+      const mini = $("miniList");
+      if(!compactMode){ mini.innerHTML = `<div class="empty">精簡模式已關閉</div>`; return; }
+      const top3 = sortItems(active, "urgency").slice(0,3);
+      mini.innerHTML = top3.length ? top3.map(item=>{
+        const left = daysDiff(item.dueDate);
+        const status = getStatus(item);
+        return `
+          <div class="mini-card">
+            <div class="k">${esc(item.cardName)}</div>
+            <div class="v">${money(remainAmount(item))}</div>
+            <div class="muted">${esc(item.issuer)} · ${item.dueDate ? esc(item.dueDate) : "未設定"}${left<999999 ? (left>=0 ? " · 仲有 " + left + " 日" : " · 逾期 " + Math.abs(left) + " 日") : ""}</div>
+            <div style="margin-top:8px"><span class="badge ${status.cls}">${status.text}</span></div>
+          </div>
+        `;
+      }).join("") : `<div class="empty">未有需要顯示的卡項</div>`;
+    }
+    function renderCard(item){
+      const remain = remainAmount(item), status = getStatus(item), left = daysDiff(item.dueDate);
+      const dueText = item.dueDate ? item.dueDate + (left>0 ? `（仲有 ${left} 日）` : left===0 ? "（今日到期）" : `（逾期 ${Math.abs(left)} 日）`) : "未設定";
+      const nextByStmt = item.statementDay && item.dueOffsetDays!=="" && item.dueOffsetDays!=null ? calcNextDueDate(item.statementDay, item.dueOffsetDays) : "";
+      return `
+      <div class="item">
+        <div class="head">
+          <div class="left">
+            <div class="art" style="${artStyle(item)}"><span>${esc(item.issuer)}</span></div>
+            <div>
+              <div class="title">${esc(item.cardName)}</div>
+              <div class="sub">${esc(item.issuer)}${item.tag ? " · " + esc(item.tag) : ""}${item.statementDay ? " · 結單日 " + esc(item.statementDay) : ""}${item.dueOffsetDays || item.dueOffsetDays===0 ? " · 結單後 " + esc(item.dueOffsetDays) + " 日到期" : ""}</div>
+            </div>
+          </div>
+          <div class="badge ${status.cls}">${status.text}</div>
+        </div>
+
+        <div class="meta">
+          <div class="box"><div class="k">未還金額</div><div class="v">${money(remain)}</div></div>
+          <div class="box"><div class="k">最低還款</div><div class="v">${money(item.minPayment)}</div></div>
+          <div class="box"><div class="k">到期日</div><div class="v">${esc(dueText)}</div></div>
+          <div class="box"><div class="k">分期月供</div><div class="v">${Number(item.installmentAmount||0)>0 ? money(item.installmentAmount) : "—"}</div></div>
+          <div class="box"><div class="k">預估月息</div><div class="v">${Number(item.monthlyRate||0)>0 ? money(estimatedInterest(item)) : "—"}</div></div>
+        </div>
+
+        ${nextByStmt ? `<div class="note">按結單規律推算，下次可能到期日：${esc(nextByStmt)}</div>` : ""}
+        ${item.notes ? `<div class="note">${esc(item.notes)}</div>` : ""}
+
+        <div class="actions">
+          <button class="secondary act-edit" data-id="${item.id}">編輯</button>
+          <button class="ok act-pay" data-id="${item.id}">記錄還款</button>
+          <button class="violet act-roll" data-id="${item.id}">滾動到下期</button>
+          <button class="danger act-del" data-id="${item.id}">刪除</button>
+        </div>
+      </div>`;
+    }
+    function renderHistory(){
+      const hist = loadHistory();
+      $("historyCount").textContent = hist.length + " 筆";
+      $("historyList").innerHTML = hist.length ? hist.map(x => `
+        <div class="history-item">
+          <div class="top">
+            <div><strong>${esc(x.cardName)}</strong></div>
+            <div>${money(x.amount)}</div>
+          </div>
+          <div class="muted">${esc(x.issuer)} · ${esc(new Date(x.date).toLocaleString("zh-HK"))}</div>
+          ${x.note ? `<div class="note" style="margin-top:6px">${esc(x.note)}</div>` : ""}
+        </div>
+      `).join("") : `<div class="empty">未有還款紀錄</div>`;
+    }
+    function renderGoal(){
+      const s = loadSettings();
+      const goal = Number(s.monthlyGoal||0);
+      const paid = monthPaidTotal();
+      $("goalPaidDisplay").value = money(paid);
+      monthlyGoalEl.value = goal || "";
+      if(goal > 0){
+        const pct = Math.min(100, (paid / goal) * 100);
+        $("goalProgressBar").style.width = pct + "%";
+        $("goalProgressText").textContent = `本月進度：${money(paid)} / ${money(goal)}（${pct.toFixed(1)}%）`;
+      }else{
+        $("goalProgressBar").style.width = "0%";
+        $("goalProgressText").textContent = "尚未設定每月目標";
+      }
+    }
+    function attachHandlers(){
+      document.querySelectorAll(".act-edit").forEach(b=>b.onclick=()=>editItem(b.dataset.id));
+      document.querySelectorAll(".act-pay").forEach(b=>b.onclick=()=>recordPayment(b.dataset.id));
+      document.querySelectorAll(".act-roll").forEach(b=>b.onclick=()=>rollItem(b.dataset.id));
+      document.querySelectorAll(".act-del").forEach(b=>b.onclick=()=>deleteItem(b.dataset.id));
+    }
+    function maybeBackupReminder(){
+      const s = loadSettings();
+      const currentMonth = monthStr();
+      if(s.lastBackupMonth !== currentMonth && s.backupReminderDismissedMonth !== currentMonth){
+        setTimeout(()=>{
+          if(confirm("今個月未做備份，要不要立即匯出 JSON 備份？")){
+            exportJsonBackup();
+            const st = loadSettings(); st.lastBackupMonth = currentMonth; saveSettings(st); render();
+          }else{
+            const st = loadSettings(); st.backupReminderDismissedMonth = currentMonth; saveSettings(st);
+          }
+        }, 800);
+      }
+    }
+    function exportJsonBackup(){
+      const blob = new Blob([JSON.stringify({cards:loadData(),history:loadHistory(),settings:loadSettings(),exportedAt:new Date().toISOString()},null,2)], {type:"application/json"});
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="hk-credit-card-tracker-v6.json"; a.click();
+    }
+    function exportHistoryCsv(){
+      const rows=[["date","issuer","cardName","amount","note"]];
+      loadHistory().forEach(x=>rows.push([x.date,x.issuer,x.cardName,x.amount,x.note || ""]));
+      const csv=rows.map(r=>r.map(v=>`"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="hk-credit-card-payment-history-v6.csv"; a.click();
+    }
+    function render(){
+      const settings = loadSettings();
+      sortByEl.value = settings.sortBy || "urgency";
+      viewFilterEl.value = settings.viewFilter || "all";
+
+      const allData = normalizeData();
+      const data = filteredData();
+      const active = sortItems(data.filter(x=>!x.archived), settings.sortBy);
+      const archived = sortItems(data.filter(x=>x.archived), "dueDate");
+
+      $("activeCount").textContent = active.length + " 張";
+      $("archiveCount").textContent = archived.length + " 張";
+      $("activeList").innerHTML = active.length ? active.map(renderCard).join("") : `<div class="empty">未有進行中卡項</div>`;
+      $("archiveList").innerHTML = archived.length ? archived.map(renderCard).join("") : `<div class="empty">未有已歸檔卡項</div>`;
+
+      const allActive = allData.filter(x=>!x.archived);
+      const total = allActive.reduce((s,x)=>s+remainAmount(x),0);
+      const totalMin = allActive.reduce((s,x)=>s+Number(x.minPayment||0),0);
+      const monthDue = allActive.filter(x=>x.dueDate && monthStr(x.dueDate)===monthStr()).length;
+      const overdue = allActive.filter(x=>daysDiff(x.dueDate)<0).length;
+      const today = allActive.filter(x=>daysDiff(x.dueDate)<=0).length;
+      const reminder = allActive.filter(x=>{const d=daysDiff(x.dueDate); return d>=0 && d<=Number(x.remindDays||0)}).length;
+      const installment = allActive.filter(x=>Number(x.installmentAmount||0)>0).length;
+      const interest = allActive.reduce((s,x)=>s+estimatedInterest(x),0);
+
+      $("statTotal").textContent = money(total);
+      $("statMin").textContent = money(totalMin);
+      $("statMonthDue").textContent = monthDue;
+      $("statOverdue").textContent = overdue;
+      $("statCount").textContent = allActive.length;
+      $("dashToday").textContent = today + " 張";
+      $("dashReminder").textContent = reminder + " 張";
+      $("dashInstallment").textContent = installment + " 張";
+      $("dashInterest").textContent = money(interest);
+      $("lastChecked").textContent = settings.lastChecked ? "上次檢查：" + settings.lastChecked : "尚未檢查提醒";
+
+      renderMiniCards(allActive, settings.compactMode);
+      renderHistory();
+      renderGoal();
+      attachHandlers();
+      showInstallHint();
+    }
+    function editItem(id){
+      const item = loadData().find(x=>x.id===id); if(!item) return;
+      editId = id; issuerEl.value = item.issuer; populateCards();
+      if((cardCatalog[item.issuer]||[]).includes(item.cardName)) cardNameEl.value = item.cardName;
+      else{ const o=document.createElement("option"); o.value=item.cardName; o.textContent=item.cardName; cardNameEl.appendChild(o); cardNameEl.value=item.cardName; }
+      balanceEl.value=item.balance ?? ""; minPaymentEl.value=item.minPayment ?? ""; dueDateEl.value=item.dueDate ?? "";
+      statementDayEl.value=item.statementDay ?? ""; dueOffsetDaysEl.value=item.dueOffsetDays ?? ""; remindDaysEl.value=item.remindDays ?? 3;
+      paidAmountEl.value=item.paidAmount ?? ""; installmentAmountEl.value=item.installmentAmount ?? ""; monthlyRateEl.value=item.monthlyRate ?? "";
+      imageUrlEl.value=item.imageUrl ?? ""; tagEl.value=item.tag ?? ""; imageKeyEl.value=item.imageKey ?? ""; notesEl.value=item.notes ?? "";
+      $("saveBtn").textContent="更新卡項"; window.scrollTo({top:0,behavior:"smooth"});
+    }
+    function recordPayment(id){
+      const data=loadData(), idx=data.findIndex(x=>x.id===id); if(idx<0) return;
+      const item = data[idx];
+      const amount = Number(prompt(`輸入 ${item.cardName} 今次還款金額（HKD）`, "") || 0);
+      if(!amount || amount <= 0) return;
+      const note = prompt("輸入備註（可留空）", "") || "";
+      item.paidAmount = Number(item.paidAmount||0) + amount;
+      if(item.paidAmount > Number(item.balance||0)) item.paidAmount = Number(item.balance||0);
+      if(remainAmount(item) <= 0){ item.archived = true; item.archivedAt = Date.now(); }
+      data[idx] = item;
+      saveData(data);
+      pushHistory({
+        id: uid(),
+        date: new Date().toISOString(),
+        issuer: item.issuer,
+        cardName: item.cardName,
+        amount,
+        note
+      });
+      render();
+    }
+    function rollItem(id){
+      const data=loadData(), idx=data.findIndex(x=>x.id===id); if(idx<0) return;
+      data[idx] = rollToNextCycle(data[idx]);
+      saveData(data); render();
+    }
+    function deleteItem(id){
+      if(!confirm("確定刪除這張卡項？")) return;
+      saveData(loadData().filter(x=>x.id!==id)); render();
+    }
+    function getCardNameValue(){
+      const v = cardNameEl.value;
+      if(v==="其他（自行輸入）"){ const c=prompt("請輸入信用卡名稱"); return c ? c.trim() : ""; }
+      return v;
+    }
+    $("saveBtn").onclick = ()=>{
+      const issuer=issuerEl.value.trim(), cardName=getCardNameValue();
+      if(!issuer || !cardName){ alert("請選擇銀行 / 機構及信用卡名稱"); return; }
+      const data=loadData(), old=editId ? data.find(x=>x.id===editId) : null;
+      const rec = {
+        id:editId || uid(), issuer, cardName,
+        balance:Number(balanceEl.value||0), minPayment:Number(minPaymentEl.value||0), dueDate:dueDateEl.value,
+        statementDay:statementDayEl.value ? Number(statementDayEl.value) : "", dueOffsetDays:dueOffsetDaysEl.value ? Number(dueOffsetDaysEl.value) : "",
+        remindDays:Number(remindDaysEl.value||0), paidAmount:Number(paidAmountEl.value||0), installmentAmount:Number(installmentAmountEl.value||0),
+        monthlyRate:Number(monthlyRateEl.value||0), imageUrl:imageUrlEl.value.trim(), imageKey:imageKeyEl.value.trim(),
+        tag:tagEl.value.trim(), notes:notesEl.value.trim(), archived:false, createdAt:old?.createdAt || Date.now()
+      };
+      rec.archived = remainAmount(rec)<=0;
+      if(editId){ const idx=data.findIndex(x=>x.id===editId); if(idx>=0) data[idx]=rec; } else data.push(rec);
+      saveData(data); resetForm(); render();
+    };
+    $("resetBtn").onclick = resetForm;
+    $("calcBtn").onclick = ()=>{
+      const sd=Number(statementDayEl.value||0), off=Number(dueOffsetDaysEl.value||0);
+      if(!sd && sd!==0){ alert("請先輸入結單日"); return; }
+      dueDateEl.value = calcNextDueDate(sd, off);
+    };
+    $("seedBtn").onclick = ()=>{ ensureSeed(); render(); alert("已載入示例名單"); };
+    $("toggleCompactBtn").onclick = ()=>{
+      const s = loadSettings(); s.compactMode = !s.compactMode; saveSettings(s); render();
+    };
+    $("saveGoalBtn").onclick = ()=>{
+      const s = loadSettings();
+      s.monthlyGoal = Number(monthlyGoalEl.value || 0);
+      saveSettings(s);
+      render();
+    };
+    $("resetGoalBtn").onclick = ()=>{
+      const s = loadSettings();
+      s.monthlyGoal = 0;
+      saveSettings(s);
+      render();
+    };
+    $("exportHistoryBtn").onclick = exportHistoryCsv;
+    $("clearHistoryBtn").onclick = ()=>{
+      if(confirm("確定清空還款紀錄？")){
+        saveHistory([]);
+        render();
+      }
+    };
+
+    sortByEl.onchange = ()=>{ const s=loadSettings(); s.sortBy=sortByEl.value; saveSettings(s); render(); };
+    viewFilterEl.onchange = ()=>{ const s=loadSettings(); s.viewFilter=viewFilterEl.value; saveSettings(s); render(); };
+    searchEl.oninput = ()=>render();
+
+    $("runActionBtn").onclick = ()=>{
+      const act = dataActionEl.value;
+      if(!act) return;
+      if(act==="exportJson"){
+        exportJsonBackup();
+        const s=loadSettings(); s.lastBackupMonth = monthStr(); saveSettings(s);
+      }
+      if(act==="exportCsv"){
+        const rows=[["issuer","cardName","balance","minPayment","dueDate","statementDay","dueOffsetDays","remindDays","paidAmount","installmentAmount","monthlyRate","remain","estimatedMonthlyInterest","tag","notes","archived"]];
+        normalizeData().forEach(x=>rows.push([x.issuer,x.cardName,x.balance,x.minPayment,x.dueDate,x.statementDay,x.dueOffsetDays,x.remindDays,x.paidAmount,x.installmentAmount,x.monthlyRate,remainAmount(x),estimatedInterest(x),x.tag,x.notes,x.archived]));
+        const csv=rows.map(r=>r.map(v=>`"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+        const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="hk-credit-card-tracker-v6.csv"; a.click();
+      }
+      if(act==="exportHistoryCsv"){
+        exportHistoryCsv();
+      }
+      if(act==="import") importFileEl.click();
+      if(act==="clearArchive"){ if(confirm("確定清空已歸檔卡項？")){ saveData(loadData().filter(x=>!x.archived)); render(); } }
+      if(act==="clearAll"){ if(confirm("確定清空全部資料？")){ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SETTINGS_KEY); localStorage.removeItem(HISTORY_KEY); resetForm(); render(); } }
+      dataActionEl.value = "";
+    };
+
+    importFileEl.onchange = async e=>{
+      const file=e.target.files[0]; if(!file) return;
+      try{
+        const txt=await file.text(); const obj=JSON.parse(txt);
+        if(Array.isArray(obj.cards)) saveData(obj.cards);
+        if(Array.isArray(obj.history)) saveHistory(obj.history);
+        if(obj.settings) saveSettings(obj.settings);
+        render(); alert("匯入完成");
+      }catch(err){ alert("匯入失敗，請確認 JSON 格式"); }
+      importFileEl.value="";
+    };
+
+    async function enableNotifications(){
+      if(!("Notification" in window)){ alert("此瀏覽器不支援通知"); return; }
+      const perm = await Notification.requestPermission();
+      alert(perm==="granted" ? "已啟用提醒通知" : "未授權通知，仍可使用頁面提示");
+    }
+    function sendLocalNotification(title, body){
+      if("Notification" in window && Notification.permission==="granted"){ new Notification(title,{body}); }
+    }
+    function checkDueAlerts(manual=false){
+      const data = normalizeData().filter(x=>!x.archived);
+      const s = loadSettings(), notified = s.notified || {}, keyDay=todayStr();
+      data.forEach(item=>{
+        const remain=remainAmount(item); if(remain<=0) return;
+        const left=daysDiff(item.dueDate), remind=Number(item.remindDays||0), key=item.id+"_"+keyDay;
+        if(left<0 && !notified[key]){ sendLocalNotification("信用卡已逾期",`${item.cardName} 已逾期 ${Math.abs(left)} 日，未還 ${money(remain)}`); notified[key]=true; }
+        else if(left===0 && !notified[key]){ sendLocalNotification("信用卡今日到期",`${item.cardName} 今日到期，未還 ${money(remain)}`); notified[key]=true; }
+        else if(left>0 && left<=remind && !notified[key]){ sendLocalNotification("信用卡即將到期",`${item.cardName} 仲有 ${left} 日到期，未還 ${money(remain)}`); notified[key]=true; }
+      });
+      s.notified = notified; s.lastChecked = new Date().toLocaleString("zh-HK"); saveSettings(s);
+      if(manual) alert("已檢查到期狀態");
+      render();
+    }
+    $("enableNotifyBtn").onclick = enableNotifications;
+    $("testNotifyBtn").onclick = ()=>{ sendLocalNotification("測試提醒","香港信用卡還款追蹤器 V6 通知正常"); if(Notification.permission!=="granted") alert("通知未授權，頁面內提示仍可用"); };
+    $("checkNowBtn").onclick = ()=>checkDueAlerts(true);
+
+    function showInstallHint(){
+      const isiOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if(isiOS && !standalone) $("installBanner").classList.add("show");
+      else $("installBanner").classList.remove("show");
+    }
+
+    if("serviceWorker" in navigator){
+      window.addEventListener("load", ()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+    }
+
+    populateIssuers();
+    ensureSeed();
+    const settings = loadSettings();
+    sortByEl.value = settings.sortBy || "urgency";
+    viewFilterEl.value = settings.viewFilter || "all";
+    render();
+    checkDueAlerts(false);
+    maybeBackupReminder();
+    setInterval(()=>checkDueAlerts(false), 60000);
+  </script>
+</body>
+</html>
